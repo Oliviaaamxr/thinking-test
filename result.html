@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>测试结果 - 方向性思维测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            min-height: 100%;
+            background: #000;
+        }
+
+        .result-container {
+            position: relative;
+            min-height: 100vh;
+        }
+
+        .bg-image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.65);
+            z-index: 2;
+        }
+
+        .content {
+            position: relative;
+            z-index: 3;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 30px 20px 60px;
+            color: #fff;
+        }
+
+        .score-header {
+            text-align: center;
+            margin-top: 80px;
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 48px;
+            padding: 30px 20px;
+            backdrop-filter: blur(8px);
+        }
+
+        .total-score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #f1c40f;
+            display: block;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .score-label {
+            font-size: 0.9rem;
+            color: #ecf0f1;
+        }
+
+        .analysis-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 32px;
+            padding: 20px;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        .analysis-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-left: 5px solid #3498db;
+            padding-left: 15px;
+        }
+
+        .analysis-text {
+            font-size: 1rem;
+            line-height: 1.6;
+            text-align: justify;
+        }
+
+        .detail-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 32px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ecf0f1;
+            margin-bottom: 15px;
+        }
+
+        .detail-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .detail-item {
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+        }
+
+        .detail-num {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #7f8c8d;
+        }
+
+        .detail-score {
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .detail-question {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        .detail-answer {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            background: #fff;
+            padding: 8px;
+            border-radius: 12px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .retry-btn, .home-btn {
+            flex: 1;
+            background: #e67e22;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            border-radius: 48px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .home-btn {
+            background: #3498db;
+        }
+
+        .retry-btn:hover, .home-btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="result-container">
+        <img class="bg-image" src="image/pic/11.jpg" alt="背景">
+        <div class="overlay"></div>
+        <div class="content">
+            <div class="score-header" id="scoreHeader">
+                <span class="total-score" id="totalScore">0</span>
+                <span class="score-label">总分 (满分50分)</span>
+            </div>
+            <div class="analysis-card">
+                <div class="analysis-title">📊 结果分析</div>
+                <div class="analysis-text" id="analysisText"></div>
+            </div>
+            <div class="detail-section">
+                <div class="section-title">📝 各题得分详情</div>
+                <div class="detail-list" id="detailList"></div>
+            </div>
+            <div class="action-buttons">
+                <div class="retry-btn" id="retryBtn">重新测试</div>
+                <div class="home-btn" id="homeBtn">返回首页</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 读取测试结果
+        const totalScore = localStorage.getItem('testTotalScore') || 0;
+        let answersDetail = [];
+        try {
+            answersDetail = JSON.parse(localStorage.getItem('testAnswersDetail') || '[]');
+        } catch(e) {}
+
+        // 生成分析文本
+        let analysisText = '';
+        const score = parseInt(totalScore);
+        if (score <= 15) {
+            analysisText = '您的思维模式偏向常规和线性，习惯遵循既定规则和常见路径。建议多尝试“跳出框架”思考，例如练习逆向思维、重新定义问题，或寻找非常规解决方案。日常生活中可以刻意挑战自己的第一反应，逐步培养发散性和横向思维能力。';
+        } else if (score <= 30) {
+            analysisText = '您已经具备一定的创造性思维，偶尔能跳出常规，但仍受限于某些思维定势。您在某些问题上展现了灵活性和想象力，但在面对强逻辑约束时容易回到传统路径。推荐学习设计思维、头脑风暴方法，并多关注跨领域案例。';
+        } else if (score <= 42) {
+            analysisText = '您的方向性思维能力优秀！能够从多角度审视问题，善于重构概念和解构规则。您展现出较强的逆向思维和横向迁移能力。继续保持这种探索精神，可以进一步提升系统性思维和逻辑深度，将创意更好地落地。';
+        } else {
+            analysisText = '卓越！您的思维极具发散性、逆向性和重构性，能够彻底打破思维定势，从本质层面解决问题。您就像一名思维探险家，总能找到意想不到的路径。这种能力在创新、战略和复杂问题解决中极为宝贵。请继续保持并影响更多人！';
+        }
+
+        // 渲染页面
+        document.getElementById('totalScore').innerText = totalScore;
+        document.getElementById('analysisText').innerText = analysisText;
+
+        const detailListDiv = document.getElementById('detailList');
+        if (answersDetail.length) {
+            let html = '';
+            answersDetail.forEach((item, idx) => {
+                let scoreColor = '#e74c3c';
+                if (item.score >= 4) scoreColor = '#2ecc71';
+                else if (item.score >= 2) scoreColor = '#f39c12';
+                html += `
+                    <div class="detail-item">
+                        <div class="detail-header">
+                            <span class="detail-num">第${idx+1}题</span>
+                            <span class="detail-score" style="color: ${scoreColor}">${item.score} / ${item.maxScore}</span>
+                        </div>
+                        <div class="detail-question">${item.text}</div>
+                        <div class="detail-answer">你的答案：${item.selectedOptionText}</div>
+                    </div>
+                `;
+            });
+            detailListDiv.innerHTML = html;
+        } else {
+            detailListDiv.innerHTML = '<p>暂无答题记录</p>';
+        }
+
+        // 按钮事件
+        document.getElementById('retryBtn').addEventListener('click', () => {
+            localStorage.removeItem('testTotalScore');
+            localStorage.removeItem('testAnswersDetail');
+            window.location.href = 'index.html';
+        });
+
+        document.getElementById('homeBtn').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>
